@@ -341,7 +341,7 @@ export default function GraphView({
       fitView
       minZoom={0.05}
       proOptions={{ hideAttribution: true }}
-      colorMode={resolvedTheme === "dark" ? "dark" : "light"}
+      forceColorMode={resolvedTheme === "dark" ? "dark" : "light"}
       className="repolens-graph"
       style={{ background: "var(--card)" }}
       onInit={(i) => (instance.current = i)}

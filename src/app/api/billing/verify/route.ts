@@ -29,7 +29,7 @@ export async function POST(req: Request) {
 
   // the subscription must be one WE created for THIS user (set at checkout start)
   const ownSub = await getSubscriptionId(userId);
-  if (ownSub && ownSub !== razorpay_subscription_id) {
+  if (ownSub !== razorpay_subscription_id) {
     return NextResponse.json(
       { error: "Subscription does not belong to this account" },
       { status: 403 },
