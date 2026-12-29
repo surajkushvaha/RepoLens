@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireUser } from "@/lib/api/gate";
+import { matchesSource } from "@/lib/embeddings/chunk";
+import { getRepoCached } from "@/lib/repo/cache";
 import {
   insertChunks,
   setIndexMeta,
@@ -49,7 +51,16 @@ export async function POST(req: Request) {
   const { owner, repo, commit, model, chunks, replace, done, totalChunks } = parsed.data;
   const repoKey = repoKeyOf(owner, repo);
   try {
-    // Anti-poisoning: don't let anyone wipe an index that's already complete for
+    // Anti-poisoning: this index is shared and feeds other users' AI answers, so
+    // only accept text that is really in the repo at its current commit.
+    const source = await getRepoCached(owner, repo);
+    if (source.commit !== commit || !chunks.every((c) => matchesSource(source.files, c))) {
+      return NextResponse.json(
+        { error: "Chunks do not match the repository" },
+        { status: 409 },
+      );
+    }
+    // Also don't let anyone wipe an index that's already complete for
     // this exact commit. A fresh commit (or first-ever build) is still allowed.
     if (replace) {
       const meta = await getIndexMeta(repoKey);

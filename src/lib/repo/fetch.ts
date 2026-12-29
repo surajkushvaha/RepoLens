@@ -99,7 +99,7 @@ export async function fetchRepoFiles(url: string): Promise<RepoFiles> {
       return;
     }
     const chunks: Buffer[] = [];
-    stream.on("data", (c: Buffer) => chunks.push(c));
+    stream.on("data", (c) => chunks.push(c as Buffer));
     stream.on("end", () => {
       const buf = Buffer.concat(chunks);
       // sniff bytes: extension-less binaries (images, compiled) still get dropped

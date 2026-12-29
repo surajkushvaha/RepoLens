@@ -13,11 +13,8 @@ import {
   repoKeyOf,
   type ChunkMeta,
 } from "./store";
+import { chunkFiles } from "./chunk";
 
-const CHUNK_LINES = 40;
-const OVERLAP = 10;
-const MAX_CHUNK_CHARS = 2000;
-const MAX_CHUNKS = 6000; // in-browser brute-force stays fast under ~10k
 const BATCH = 64;
 
 export type SemanticHit = ChunkMeta & { score: number };
@@ -26,36 +23,6 @@ export type BuildProgress =
   | { phase: "embed"; done: number; total: number }
   | { phase: "save" }
   | { phase: "done"; chunks: number; truncated: boolean };
-
-// ---- chunking --------------------------------------------------------------
-
-// Slice each file into overlapping line-windows, tracking 1-indexed line ranges
-// so a hit can jump straight to the right spot in the source.
-function chunkFiles(files: Record<string, string>): { chunks: ChunkMeta[]; truncated: boolean } {
-  const chunks: ChunkMeta[] = [];
-  let truncated = false;
-  const paths = Object.keys(files).sort();
-  for (const path of paths) {
-    const lines = files[path].split("\n");
-    for (let start = 0; start < lines.length; start += CHUNK_LINES - OVERLAP) {
-      const slice = lines.slice(start, start + CHUNK_LINES);
-      const text = slice.join("\n").slice(0, MAX_CHUNK_CHARS);
-      if (text.trim().length < 3) continue; // skip blank windows
-      chunks.push({
-        path,
-        startLine: start + 1,
-        endLine: Math.min(start + slice.length, lines.length),
-        text,
-      });
-      if (chunks.length >= MAX_CHUNKS) {
-        truncated = true;
-        return { chunks, truncated };
-      }
-      if (start + CHUNK_LINES >= lines.length) break;
-    }
-  }
-  return { chunks, truncated };
-}
 
 // Prepend the path so file/dir names contribute to the embedding — helps queries
 // that name a file or feature area, not just the code inside it.
